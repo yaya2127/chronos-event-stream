@@ -92,3 +92,32 @@ func (p *Partition) AppendBatch(records []*protocol.Record) ([]uint64, error) {
 	}
 	return offsets, nil
 }
+
+func (p *Partition) ReadRecords(startOffset uint64, maxRecords int) ([]*protocol.Record, error) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+
+	var result []*protocol.Record
+	currentOffset := startOffset
+
+	for _, seg := range p.segments {
+		if currentOffset < seg.baseOffset || (currentOffset >= seg.nextOffset && seg.nextOffset > seg.baseOffset) {
+			continue
+		}
+
+		for currentOffset < seg.nextOffset && len(result) < maxRecords {
+			rec, err := seg.ReadAt(currentOffset)
+			if err != nil {
+				break
+			}
+			result = append(result, rec)
+			currentOffset++
+		}
+
+		if len(result) >= maxRecords {
+			break
+		}
+	}
+
+	return result, nil
+}
