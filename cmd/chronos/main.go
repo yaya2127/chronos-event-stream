@@ -90,3 +90,16 @@ tcpServer := server.NewTCPServer(cfg, brk, logger)
 		logger.Printf("Prometheus metrics listening on :%d", cfg.Network.MetricsPort)
 		_ = http.ListenAndServe(fmt.Sprintf(":%d", cfg.Network.MetricsPort), metricsMux)
 	}()
+
+stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+
+	logger.Println("Shutting down Chronos Broker cleanly...")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	_ = httpServer.Shutdown(ctx)
+	_ = tcpServer.Close()
+	logger.Println("Chronos Broker stopped. Goodbye.")
+}
