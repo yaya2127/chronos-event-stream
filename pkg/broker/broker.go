@@ -64,3 +64,23 @@ func (b *Broker) Produce(topicName string, key, value []byte) (int32, uint64, er
 	rec := protocol.NewRecord(key, value)
 	return topic.Publish(rec)
 }
+
+func (b *Broker) Fetch(topicName string, partitionID int32, offset uint64, maxRecords int) ([]*protocol.Record, uint64, error) {
+	topic, err := b.GetTopic(topicName)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	part, err := topic.GetPartition(partitionID)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	records, err := part.ReadRecords(offset, maxRecords)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	hwm := part.GetHighWaterMark()
+	return records, hwm, nil
+}
