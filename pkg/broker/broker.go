@@ -26,3 +26,31 @@ func NewBroker(cfg *config.Config) *Broker {
 		topics: make(map[string]*Topic),
 	}
 }
+
+func (b *Broker) CreateTopic(name string, partitions int32) (*Topic, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if _, exists := b.topics[name]; exists {
+		return nil, ErrTopicAlreadyExists
+	}
+
+	topic, err := NewTopic(name, partitions, b.cfg.Storage.DataDir, b.cfg.Storage.MaxSegmentBytes)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create topic: %w", err)
+	}
+
+	b.topics[name] = topic
+	return topic, nil
+}
+
+func (b *Broker) GetTopic(name string) (*Topic, error) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	t, exists := b.topics[name]
+	if !exists {
+		return nil, ErrTopicNotFound
+	}
+	return t, nil
+}
