@@ -33,3 +33,35 @@ func NewConsumer(b *broker.Broker, store *OffsetStore, cfg ConsumerConfig) *Cons
 		partitions:  make(map[string][]int32),
 	}
 }
+
+func (c *Consumer) Poll(ctx context.Context, maxRecords int) ([]*protocol.Record, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	var allRecords []*protocol.Record
+	for _, topic := range c.cfg.Topics {
+		parts := c.partitions[topic]
+		if len(parts) == 0 {
+			// fallback default to partition 0
+			parts = []int32{0}
+		}
+
+		for _, pID := range parts {
+			curOffset, _ := c.offsetStore.GetOffset(c.cfg.GroupID, topic, pID)
+			recs, _, err := c.broker.Fetch(topic, pID, curOffset, maxRecords)
+			if err != nil {
+				continue
+			}
+
+			if len(recs) > 0 {
+				allRecords = append(allRecords, recs...)
+				lastRec := recs[len(recs)-1]
+				if c.cfg.AutoCommit {
+					c.offsetStore.CommitOffset(c.cfg.GroupID, topic, pID, lastRec.Offset+1, "")
+				}
+			}
+		}
+	}
+
+	return allRecords, nil
+}
