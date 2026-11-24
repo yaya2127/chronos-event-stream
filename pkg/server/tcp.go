@@ -95,3 +95,7 @@ func (s *TCPServer) handleConnection(conn net.Conn) {
 		}
 	}
 }
+
+func (s *TCPServer) GetActiveConnections() int64 {
+	return s.activeCon.Load()
+}
