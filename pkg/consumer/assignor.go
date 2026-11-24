@@ -41,3 +41,22 @@ func (ra *RangeAssignor) Assign(partitions []int32, memberIDs []string) map[stri
 
 	return result
 }
+
+type RoundRobinAssignor struct{}
+
+func (rra *RoundRobinAssignor) Assign(partitions []int32, memberIDs []string) map[string][]int32 {
+	result := make(map[string][]int32)
+	if len(memberIDs) == 0 {
+		return result
+	}
+
+	sort.Slice(partitions, func(i, j int) bool { return partitions[i] < partitions[j] })
+	sort.Strings(memberIDs)
+
+	for i, p := range partitions {
+		targetMember := memberIDs[i%len(memberIDs)]
+		result[targetMember] = append(result[targetMember], p)
+	}
+
+	return result
+}
