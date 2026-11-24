@@ -51,3 +51,26 @@ func NewSegment(dir string, baseOffset uint64, maxBytes int64) (*Segment, error)
 		size:       stat.Size(),
 	}, nil
 }
+
+func (s *Segment) Append(record *protocol.Record) (uint64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	curOffset := s.nextOffset
+	record.Offset = curOffset
+	encoded := record.Encode()
+
+	pos := s.size
+	if err := s.index.Write(curOffset, uint64(pos)); err != nil {
+		return 0, err
+	}
+
+	n, err := s.logFile.Write(encoded)
+	if err != nil {
+		return 0, err
+	}
+
+	s.size += int64(n)
+	s.nextOffset++
+	return curOffset, nil
+}
