@@ -14,3 +14,18 @@ type JoinGroupResponse struct {
 	Members      []string `json:"members"`
 	Error        string   `json:"error,omitempty"`
 }
+
+type HeartbeatRequest struct {
+	GroupID      string `json:"group_id"`
+	MemberID     string `json:"member_id"`
+	GenerationID uint64 `json:"generation_id"`
+}
+
+type HeartbeatResponse struct {
+	Error string `json:"error,omitempty"`
+}
+
+type LeaveGroupRequest struct {
+	GroupID  string `json:"group_id"`
+	MemberID string `json:"member_id"`
+}
