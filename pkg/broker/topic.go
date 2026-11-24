@@ -41,3 +41,18 @@ func NewTopic(name string, numPartitions int32, dataDir string, maxSegBytes int6
 
 	return t, nil
 }
+
+import (
+	"hash/fnv"
+)
+
+func (t *Topic) RoutePartition(key []byte) int32 {
+	if len(key) == 0 {
+		idx := t.roundRobinIdx.Add(1)
+		return int32(idx % uint32(t.numPartitions))
+	}
+
+	hasher := fnv.New32a()
+	hasher.Write(key)
+	return int32(hasher.Sum32() % uint32(t.numPartitions))
+}
