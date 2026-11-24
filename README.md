@@ -58,3 +58,6 @@ docker-compose up -d --build
 ## 👤 Author
 - **Yared Kinfe** ([@yaya2127](https://github.com/yaya2127))
 - Portfolio: [yareds.tech](https://yareds.tech)
+
+## 🏷️ Release
+- **v1.0.0**: Production-ready event streaming engine with binary commit logs, consumer groups, TCP wire protocol, and Prometheus metrics.
