@@ -38,3 +38,30 @@ const banner = `
 func printBanner() {
 	fmt.Println(banner)
 }
+
+func main() {
+	flag.Parse()
+	printBanner()
+
+	logger := log.New(os.Stdout, "[CHRONOS] ", log.LstdFlags|log.Lmicroseconds)
+	logger.Printf("Booting Chronos Streaming Engine...")
+
+	cfg, err := config.LoadConfig(*configPath)
+	if err != nil {
+		logger.Printf("Notice: Falling back to default settings (%v)", err)
+		cfg = &config.Config{
+			NodeID: "chronos-local",
+			Storage: config.StorageConfig{
+				DataDir: "./data",
+				MaxSegmentBytes: 64 * 1024 * 1024,
+			},
+			Network: config.NetworkConfig{
+				TCPPort: *tcpPort,
+				HTTPPort: *httpPort,
+				MetricsPort: 9100,
+			},
+		}
+	}
+
+	brk := broker.NewBroker(cfg)
+	metricsCol := metrics.NewMetricsCollector()
