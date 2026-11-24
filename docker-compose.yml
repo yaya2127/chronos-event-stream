@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  chronos:
+    build: .
+    ports:
+      - "9092:9092"
+      - "8080:8080"
+      - "9100:9100"
+    volumes:
+      - chronos_data:/app/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.49.1
+    ports:
+      - "9090:9090"
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    restart: unless-stopped
+
+volumes:
+  chronos_data:
