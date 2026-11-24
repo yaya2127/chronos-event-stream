@@ -62,3 +62,36 @@ func (s *TCPServer) Start() error {
 
 	return nil
 }
+
+func (s *TCPServer) handleConnection(conn net.Conn) {
+	defer func() {
+		conn.Close()
+		s.activeCon.Add(-1)
+	}()
+
+	buf := make([]byte, 65536)
+	for {
+		n, err := conn.Read(buf)
+		if err != nil {
+			if err != io.EOF {
+				s.logger.Printf("Connection read error: %v", err)
+			}
+			return
+		}
+
+		cmdType, payload := protocol.DecodeCommandHeader(buf[:n])
+		switch cmdType {
+		case protocol.CmdProduce:
+			var req protocol.ProduceRequest
+			if err := json.Unmarshal(payload, &req); err == nil {
+				partID, off, pErr := s.broker.Produce(req.Topic, req.Key, req.Value)
+				resp := protocol.ProduceResponse{Topic: req.Topic, Partition: partID, Offset: off}
+				if pErr != nil {
+					resp.Error = pErr.Error()
+				}
+				data, _ := json.Marshal(resp)
+				conn.Write(data)
+			}
+		}
+	}
+}
