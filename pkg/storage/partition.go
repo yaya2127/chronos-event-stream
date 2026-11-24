@@ -121,3 +121,17 @@ func (p *Partition) ReadRecords(startOffset uint64, maxRecords int) ([]*protocol
 
 	return result, nil
 }
+
+func (p *Partition) GetHighWaterMark() uint64 {
+	return p.highWaterMark.Load()
+}
+
+func (p *Partition) Close() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	for _, seg := range p.segments {
+		_ = seg.Close()
+	}
+	return nil
+}
