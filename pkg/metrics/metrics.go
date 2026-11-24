@@ -29,3 +29,7 @@ func (m *MetricsCollector) RecordConsume(bytesCount int) {
 func (m *MetricsCollector) IncTopics() {
 	m.ActiveTopics.Add(1)
 }
+
+func (m *MetricsCollector) GetStats() (uint64, uint64, uint64, uint64) {
+	return m.TotalPublished.Load(), m.TotalConsumed.Load(), m.TotalBytesIn.Load(), m.TotalBytesOut.Load()
+}
