@@ -55,3 +55,41 @@ func (p *Partition) PruneRetention(policy RetentionPolicy) (int, error) {
 	p.segments = retained
 	return prunedCount, nil
 }
+
+type RetentionSweeper struct {
+	partitions []*Partition
+	policy     RetentionPolicy
+	interval   time.Duration
+	stopCh     chan struct{}
+}
+
+func NewRetentionSweeper(partitions []*Partition, policy RetentionPolicy, interval time.Duration) *RetentionSweeper {
+	return &RetentionSweeper{
+		partitions: partitions,
+		policy:     policy,
+		interval:   interval,
+		stopCh:     make(chan struct{}),
+	}
+}
+
+func (rs *RetentionSweeper) Start() {
+	go func() {
+		ticker := time.NewTicker(rs.interval)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ticker.C:
+				for _, part := range rs.partitions {
+					_, _ = part.PruneRetention(rs.policy)
+				}
+			case <-rs.stopCh:
+				return
+			}
+		}
+	}()
+}
+
+func (rs *RetentionSweeper) Stop() {
+	close(rs.stopCh)
+}
