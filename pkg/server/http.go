@@ -110,3 +110,23 @@ func (s *HTTPServer) handleFetch(w http.ResponseWriter, r *http.Request) {
 		"highwater": hwm,
 	})
 }
+
+func (s *HTTPServer) handleSSEStream(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	topic := r.URL.Query().Get("topic")
+	fmt.Fprintf(w, "data: Connected to stream for %s\n\n", topic)
+	flusher.Flush()
+}
+
+func (s *HTTPServer) Handler() http.Handler {
+	return s.mux
+}
