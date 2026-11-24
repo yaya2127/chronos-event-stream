@@ -87,3 +87,48 @@ func (r *Record) Encode() []byte {
 
 	return buf
 }
+
+func DecodeRecord(data []byte) (*Record, int, error) {
+	if len(data) < 25 {
+		return nil, 0, ErrShortBuffer
+	}
+	if data[0] != MagicByte {
+		return nil, 0, errors.New("invalid magic byte")
+	}
+
+	offset := binary.BigEndian.Uint64(data[1:9])
+	timestamp := int64(binary.BigEndian.Uint64(data[9:17]))
+	crc := binary.BigEndian.Uint32(data[17:21])
+
+	kLen := int(binary.BigEndian.Uint32(data[21:25]))
+	if len(data) < 25+kLen+4 {
+		return nil, 0, ErrShortBuffer
+	}
+
+	key := make([]byte, kLen)
+	copy(key, data[25:25+kLen])
+
+	idx := 25 + kLen
+	vLen := int(binary.BigEndian.Uint32(data[idx : idx+4]))
+	if len(data) < idx+4+vLen {
+		return nil, 0, ErrShortBuffer
+	}
+
+	val := make([]byte, vLen)
+	copy(val, data[idx+4:idx+4+vLen])
+
+	record := &Record{
+		Offset:    offset,
+		Timestamp: timestamp,
+		Key:       key,
+		Value:     val,
+		CRC:       crc,
+	}
+
+	if record.ComputeCRC() != crc {
+		return nil, 0, ErrCorruptRecord
+	}
+
+	bytesConsumed := idx + 4 + vLen
+	return record, bytesConsumed, nil
+}
