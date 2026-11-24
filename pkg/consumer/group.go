@@ -31,3 +31,37 @@ func NewGroupCoordinator(groupID string) *GroupCoordinator {
 		Members: make(map[string]*Member),
 	}
 }
+
+func (gc *GroupCoordinator) RegisterMember(memberID string) bool {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+
+	isNew := false
+	if _, exists := gc.Members[memberID]; !exists {
+		isNew = true
+		if len(gc.Members) == 0 {
+			gc.LeaderID = memberID
+		}
+	}
+
+	gc.Members[memberID] = &Member{
+		ID:        memberID,
+		Heartbeat: time.Now(),
+	}
+
+	if isNew {
+		gc.GenerationID++
+	}
+	return isNew
+}
+
+func (gc *GroupCoordinator) GetMembers() []*Member {
+	gc.mu.RLock()
+	defer gc.mu.RUnlock()
+
+	var list []*Member
+	for _, m := range gc.Members {
+		list = append(list, m)
+	}
+	return list
+}
