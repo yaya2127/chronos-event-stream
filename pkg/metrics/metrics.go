@@ -15,3 +15,17 @@ type MetricsCollector struct {
 func NewMetricsCollector() *MetricsCollector {
 	return &MetricsCollector{}
 }
+
+func (m *MetricsCollector) RecordProduce(bytesCount int) {
+	m.TotalPublished.Add(1)
+	m.TotalBytesIn.Add(uint64(bytesCount))
+}
+
+func (m *MetricsCollector) RecordConsume(bytesCount int) {
+	m.TotalConsumed.Add(1)
+	m.TotalBytesOut.Add(uint64(bytesCount))
+}
+
+func (m *MetricsCollector) IncTopics() {
+	m.ActiveTopics.Add(1)
+}
