@@ -36,3 +36,13 @@ func NewProducer(broker *Broker, cfg ProducerConfig) *Producer {
 	}
 	return p
 }
+
+func (p *Producer) Send(topic string, key, value []byte) (int32, uint64, error) {
+	return p.broker.Produce(topic, key, value)
+}
+
+func (p *Producer) Close() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return nil
+}
