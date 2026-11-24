@@ -71,3 +71,24 @@ func (p *Partition) Append(record *protocol.Record) (uint64, error) {
 	p.highWaterMark.Store(offset + 1)
 	return offset, nil
 }
+
+func (p *Partition) AppendBatch(records []*protocol.Record) ([]uint64, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	offsets := make([]uint64, len(records))
+	for i, r := range records {
+		if p.activeSegment.IsFull() {
+			if err := p.roll(p.activeSegment.nextOffset); err != nil {
+				return nil, err
+			}
+		}
+		off, err := p.activeSegment.Append(r)
+		if err != nil {
+			return nil, err
+		}
+		offsets[i] = off
+		p.highWaterMark.Store(off + 1)
+	}
+	return offsets, nil
+}
