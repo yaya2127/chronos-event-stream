@@ -1,0 +1,8 @@
+bin/
+data/
+*.out
+*.test
+.git
+.gitignore
+scripts/
+docs/
