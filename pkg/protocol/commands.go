@@ -39,3 +39,27 @@ type FetchResponse struct {
 	HighWater uint64
 	Error     string
 }
+
+import (
+	"encoding/json"
+)
+
+func EncodeCommand(cmdType CommandType, payload any) ([]byte, error) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	buf := make([]byte, 2+len(data))
+	buf[0] = byte(cmdType >> 8)
+	buf[1] = byte(cmdType)
+	copy(buf[2:], data)
+	return buf, nil
+}
+
+func DecodeCommandHeader(data []byte) (CommandType, []byte) {
+	if len(data) < 2 {
+		return 0, nil
+	}
+	cmdType := CommandType(uint16(data[0])<<8 | uint16(data[1]))
+	return cmdType, data[2:]
+}
