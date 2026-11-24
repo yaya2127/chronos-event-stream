@@ -56,3 +56,30 @@ func (t *Topic) RoutePartition(key []byte) int32 {
 	hasher.Write(key)
 	return int32(hasher.Sum32() % uint32(t.numPartitions))
 }
+
+func (t *Topic) Publish(record *protocol.Record) (int32, uint64, error) {
+	partID := t.RoutePartition(record.Key)
+	t.mu.RLock()
+	part, exists := t.partitions[partID]
+	t.mu.RUnlock()
+
+	if !exists {
+		return 0, 0, ErrPartitionNotFound
+	}
+
+	offset, err := part.Append(record)
+	if err != nil {
+		return 0, 0, err
+	}
+	return partID, offset, nil
+}
+
+func (t *Topic) GetPartition(id int32) (*storage.Partition, error) {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	p, ok := t.partitions[id]
+	if !ok {
+		return nil, ErrPartitionNotFound
+	}
+	return p, nil
+}
