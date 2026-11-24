@@ -88,3 +88,25 @@ func (s *HTTPServer) handleProduce(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `{"partition":%d,"offset":%d}`, partID, off)
 }
+
+func (s *HTTPServer) handleFetch(w http.ResponseWriter, r *http.Request) {
+	topic := r.URL.Query().Get("topic")
+	partStr := r.URL.Query().Get("partition")
+	offStr := r.URL.Query().Get("offset")
+
+	partID, _ := strconv.Atoi(partStr)
+	offset, _ := strconv.ParseUint(offStr, 10, 64)
+
+	records, hwm, err := s.broker.Fetch(topic, int32(partID), offset, 50)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"records":   records,
+		"highwater": hwm,
+	})
+}
