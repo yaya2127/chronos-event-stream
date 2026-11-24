@@ -32,3 +32,33 @@ func NewTCPServer(cfg *config.Config, b *broker.Broker, logger *log.Logger) *TCP
 		stopCh: make(chan struct{}),
 	}
 }
+
+func (s *TCPServer) Start() error {
+	addr := fmt.Sprintf(":%d", s.cfg.Network.TCPPort)
+	l, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	s.listener = l
+	s.logger.Printf("TCP Wire Server listening on %s", addr)
+
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				select {
+				case <-s.stopCh:
+					return
+				default:
+					continue
+				}
+			}
+			s.activeCon.Add(1)
+			go s.handleConnection(conn)
+		}
+	}()
+
+	return nil
+}
