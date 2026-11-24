@@ -28,3 +28,51 @@ type Config struct {
 	Storage StorageConfig `json:"storage"`
 	Network NetworkConfig `json:"network"`
 }
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strconv"
+)
+
+func LoadConfig(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config file: %w", err)
+	}
+
+	var cfg Config
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse config JSON: %w", err)
+	}
+
+	if envPort := os.Getenv("CHRONOS_TCP_PORT"); envPort != "" {
+		if p, err := strconv.Atoi(envPort); err == nil {
+			cfg.Network.TCPPort = p
+		}
+	}
+	if envHTTP := os.Getenv("CHRONOS_HTTP_PORT"); envHTTP != "" {
+		if p, err := strconv.Atoi(envHTTP); err == nil {
+			cfg.Network.HTTPPort = p
+		}
+	}
+
+	if cfg.Network.TCPPort == 0 {
+		cfg.Network.TCPPort = 9092
+	}
+	if cfg.Network.HTTPPort == 0 {
+		cfg.Network.HTTPPort = 8080
+	}
+	if cfg.Network.MetricsPort == 0 {
+		cfg.Network.MetricsPort = 9100
+	}
+	if cfg.Storage.DataDir == "" {
+		cfg.Storage.DataDir = "./data"
+	}
+	if cfg.Storage.MaxSegmentBytes == 0 {
+		cfg.Storage.MaxSegmentBytes = 64 * 1024 * 1024 // 64 MB
+	}
+
+	return &cfg, nil
+}
