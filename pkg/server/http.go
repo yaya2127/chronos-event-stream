@@ -24,3 +24,38 @@ func NewHTTPServer(port int, b *broker.Broker) *HTTPServer {
 	s.routes()
 	return s
 }
+
+type CreateTopicReq struct {
+	Name       string `json:"name"`
+	Partitions int32  `json:"partitions"`
+}
+
+func (s *HTTPServer) routes() {
+	s.mux.HandleFunc("/api/v1/topics", s.handleTopics)
+	s.mux.HandleFunc("/api/v1/produce", s.handleProduce)
+	s.mux.HandleFunc("/api/v1/fetch", s.handleFetch)
+	s.mux.HandleFunc("/api/v1/stream", s.handleSSEStream)
+}
+
+func (s *HTTPServer) handleTopics(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req CreateTopicReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	topic, err := s.broker.CreateTopic(req.Name, req.Partitions)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	fmt.Fprintf(w, `{"topic":"%s","status":"created"}`, topic.Name)
+}
