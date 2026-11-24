@@ -54,3 +54,13 @@ func (b *Broker) GetTopic(name string) (*Topic, error) {
 	}
 	return t, nil
 }
+
+func (b *Broker) Produce(topicName string, key, value []byte) (int32, uint64, error) {
+	topic, err := b.GetTopic(topicName)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	rec := protocol.NewRecord(key, value)
+	return topic.Publish(rec)
+}
