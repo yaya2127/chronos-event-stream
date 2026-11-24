@@ -65,3 +65,19 @@ func (gc *GroupCoordinator) GetMembers() []*Member {
 	}
 	return list
 }
+
+func (gc *GroupCoordinator) LeaveGroup(memberID string) {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+
+	delete(gc.Members, memberID)
+	gc.GenerationID++
+
+	if gc.LeaderID == memberID {
+		gc.LeaderID = ""
+		for id := range gc.Members {
+			gc.LeaderID = id
+			break
+		}
+	}
+}
