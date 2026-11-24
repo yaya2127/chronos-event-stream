@@ -43,3 +43,31 @@ func NewPartition(dir string, topic string, partitionID int32, maxSegBytes int64
 
 	return p, nil
 }
+
+func (p *Partition) roll(newBaseOffset uint64) error {
+	newSeg, err := NewSegment(p.dir, newBaseOffset, p.maxSegBytes)
+	if err != nil {
+		return err
+	}
+	p.segments = append(p.segments, newSeg)
+	p.activeSegment = newSeg
+	return nil
+}
+
+func (p *Partition) Append(record *protocol.Record) (uint64, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.activeSegment.IsFull() {
+		if err := p.roll(p.activeSegment.nextOffset); err != nil {
+			return 0, err
+		}
+	}
+
+	offset, err := p.activeSegment.Append(record)
+	if err != nil {
+		return 0, err
+	}
+	p.highWaterMark.Store(offset + 1)
+	return offset, nil
+}
