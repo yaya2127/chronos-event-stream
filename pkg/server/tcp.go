@@ -99,3 +99,12 @@ func (s *TCPServer) handleConnection(conn net.Conn) {
 func (s *TCPServer) GetActiveConnections() int64 {
 	return s.activeCon.Load()
 }
+
+func (s *TCPServer) Close() error {
+	close(s.stopCh)
+	if s.listener != nil {
+		_ = s.listener.Close()
+	}
+	s.wg.Wait()
+	return nil
+}
