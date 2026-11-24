@@ -74,3 +74,38 @@ func (s *Segment) Append(record *protocol.Record) (uint64, error) {
 	s.nextOffset++
 	return curOffset, nil
 }
+
+func (s *Segment) ReadAt(offset uint64) (*protocol.Record, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	pos, err := s.index.Lookup(offset)
+	if err != nil {
+		return nil, err
+	}
+
+	buf := make([]byte, 4096)
+	n, err := s.logFile.ReadAt(buf, int64(pos))
+	if err != nil && n == 0 {
+		return nil, err
+	}
+
+	record, _, err := protocol.DecodeRecord(buf[:n])
+	if err != nil {
+		return nil, err
+	}
+	return record, nil
+}
+
+func (s *Segment) IsFull() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.size >= s.maxBytes
+}
+
+func (s *Segment) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_ = s.index.Close()
+	return s.logFile.Close()
+}
