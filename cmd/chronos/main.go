@@ -65,3 +65,28 @@ func main() {
 
 	brk := broker.NewBroker(cfg)
 	metricsCol := metrics.NewMetricsCollector()
+
+tcpServer := server.NewTCPServer(cfg, brk, logger)
+	if err := tcpServer.Start(); err != nil {
+		logger.Fatalf("Failed to initialize TCP server: %v", err)
+	}
+
+	httpSrv := server.NewHTTPServer(cfg.Network.HTTPPort, brk)
+	httpServer := &http.Server{
+		Addr:    fmt.Sprintf(":%d", cfg.Network.HTTPPort),
+		Handler: httpSrv.Handler(),
+	}
+
+	go func() {
+		logger.Printf("HTTP REST Gateway listening on http://0.0.0.0:%d", cfg.Network.HTTPPort)
+		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Fatalf("HTTP server error: %v", err)
+		}
+	}()
+
+	metricsMux := http.NewServeMux()
+	metricsMux.HandleFunc("/metrics", metrics.ExporterHandler(metricsCol))
+	go func() {
+		logger.Printf("Prometheus metrics listening on :%d", cfg.Network.MetricsPort)
+		_ = http.ListenAndServe(fmt.Sprintf(":%d", cfg.Network.MetricsPort), metricsMux)
+	}()
