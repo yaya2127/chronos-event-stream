@@ -38,3 +38,15 @@ func (os *OffsetStore) CommitOffset(group, topic string, partition int32, offset
 		Metadata:  metadata,
 	}
 }
+
+func (os *OffsetStore) GetOffset(group, topic string, partition int32) (uint64, bool) {
+	os.mu.RLock()
+	defer os.mu.RUnlock()
+
+	k := key(group, topic, partition)
+	entry, exists := os.offsets[k]
+	if !exists {
+		return 0, false
+	}
+	return entry.Offset, true
+}
