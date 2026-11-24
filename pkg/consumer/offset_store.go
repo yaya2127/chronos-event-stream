@@ -26,3 +26,15 @@ func NewOffsetStore() *OffsetStore {
 func key(group, topic string, partition int32) string {
 	return fmt.Sprintf("%s:%s:%d", group, topic, partition)
 }
+
+func (os *OffsetStore) CommitOffset(group, topic string, partition int32, offset uint64, metadata string) {
+	os.mu.Lock()
+	defer os.mu.Unlock()
+
+	k := key(group, topic, partition)
+	os.offsets[k] = &OffsetEntry{
+		Offset:    offset,
+		Timestamp: time.Now(),
+		Metadata:  metadata,
+	}
+}
