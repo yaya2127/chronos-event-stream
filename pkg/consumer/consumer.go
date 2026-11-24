@@ -65,3 +65,13 @@ func (c *Consumer) Poll(ctx context.Context, maxRecords int) ([]*protocol.Record
 
 	return allRecords, nil
 }
+
+func (c *Consumer) CommitSync(topic string, partition int32, offset uint64) {
+	c.offsetStore.CommitOffset(c.cfg.GroupID, topic, partition, offset, "manual")
+}
+
+func (c *Consumer) AssignPartitions(topic string, partitionIDs []int32) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.partitions[topic] = partitionIDs
+}
