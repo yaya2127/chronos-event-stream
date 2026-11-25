@@ -41,3 +41,25 @@ func DecompressGzip(data []byte) ([]byte, error) {
 	defer r.Close()
 	return io.ReadAll(r)
 }
+
+func CompressPayload(codec CompressionCodec, data []byte) ([]byte, error) {
+	switch codec {
+	case CodecNone:
+		return data, nil
+	case CodecGzip:
+		return CompressGzip(data)
+	default:
+		return nil, ErrUnknownCodec
+	}
+}
+
+func DecompressPayload(codec CompressionCodec, data []byte) ([]byte, error) {
+	switch codec {
+	case CodecNone:
+		return data, nil
+	case CodecGzip:
+		return DecompressGzip(data)
+	default:
+		return nil, ErrUnknownCodec
+	}
+}
