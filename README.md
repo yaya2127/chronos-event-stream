@@ -61,3 +61,6 @@ docker-compose up -d --build
 
 ## 🏷️ Release
 - **v1.0.0**: Production-ready event streaming engine with binary commit logs, consumer groups, TCP wire protocol, and Prometheus metrics.
+
+## 🏷️ Release v1.1.0
+- **v1.1.0**: Added batch Gzip payload compression, Dead-Letter Queue (DLQ) automated diversion, WebSocket event streaming, in-memory ring buffer log tailing, and chronos-cli utility.
