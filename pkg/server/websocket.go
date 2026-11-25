@@ -57,3 +57,12 @@ func (ws *WebSocketStreamer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+func (ws *WebSocketStreamer) ActiveClientsCount() int {
+	count := 0
+	ws.clients.Range(func(_, _ any) bool {
+		count++
+		return true
+	})
+	return count
+}
