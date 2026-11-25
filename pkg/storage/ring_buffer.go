@@ -38,3 +38,20 @@ func (rb *RingBuffer) Push(rec *protocol.Record) {
 		rb.tail = (rb.tail + 1) % rb.capacity
 	}
 }
+
+func (rb *RingBuffer) Get(offset uint64) (*protocol.Record, bool) {
+	rb.mu.RLock()
+	defer rb.mu.RUnlock()
+
+	if rb.size == 0 {
+		return nil, false
+	}
+
+	for i := 0; i < rb.size; i++ {
+		idx := (rb.tail + i) % rb.capacity
+		if rb.entries[idx] != nil && rb.entries[idx].Offset == offset {
+			return rb.entries[idx], true
+		}
+	}
+	return nil, false
+}
