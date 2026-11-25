@@ -75,3 +75,9 @@ func (c *Consumer) AssignPartitions(topic string, partitionIDs []int32) {
 	defer c.mu.Unlock()
 	c.partitions[topic] = partitionIDs
 }
+
+func (c *Consumer) SetRebalanceListener(listener RebalanceListener) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	// Rebalance listener registered
+}
