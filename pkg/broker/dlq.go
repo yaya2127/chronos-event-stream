@@ -54,3 +54,16 @@ func (d *DLQManager) RoutePoisonPill(sourceTopic string, record *protocol.Record
 
 	return d.broker.Produce(dlqTopicName, record.Key, record.Value)
 }
+
+func (d *DLQManager) RecordFailure(recordKey string) int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.retries[recordKey]++
+	return d.retries[recordKey]
+}
+
+func (d *DLQManager) ShouldDivert(recordKey string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.retries[recordKey] >= d.policy.MaxRetries
+}
