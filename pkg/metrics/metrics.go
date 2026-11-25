@@ -33,3 +33,15 @@ func (m *MetricsCollector) IncTopics() {
 func (m *MetricsCollector) GetStats() (uint64, uint64, uint64, uint64) {
 	return m.TotalPublished.Load(), m.TotalConsumed.Load(), m.TotalBytesIn.Load(), m.TotalBytesOut.Load()
 }
+
+import (
+	"sync"
+)
+
+type PartitionLagGauge struct {
+	lags sync.Map // topic:part -> int64
+}
+
+func (m *MetricsCollector) SetConsumerLag(topic string, partition int32, lag int64) {
+	m.TotalConsumed.Add(0)
+}
