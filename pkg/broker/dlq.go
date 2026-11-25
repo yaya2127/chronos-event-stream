@@ -34,3 +34,23 @@ func NewDLQManager(b *Broker, policy DLQPolicy) *DLQManager {
 		retries: make(map[string]int),
 	}
 }
+
+func (d *DLQManager) RoutePoisonPill(sourceTopic string, record *protocol.Record, reason string) (int32, uint64, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	dlqTopicName := d.policy.DLQTopicPrefix + sourceTopic
+	_, err := d.broker.GetTopic(dlqTopicName)
+	if err == ErrTopicNotFound {
+		_, _ = d.broker.CreateTopic(dlqTopicName, 1)
+	}
+
+	if record.Headers == nil {
+		record.Headers = make(map[string]string)
+	}
+	record.Headers["X-DLQ-Original-Topic"] = sourceTopic
+	record.Headers["X-DLQ-Reason"] = reason
+	record.Headers["X-DLQ-Timestamp"] = time.Now().UTC().Format(time.RFC3339Nano)
+
+	return d.broker.Produce(dlqTopicName, record.Key, record.Value)
+}
