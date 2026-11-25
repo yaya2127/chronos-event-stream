@@ -45,3 +45,7 @@ type PartitionLagGauge struct {
 func (m *MetricsCollector) SetConsumerLag(topic string, partition int32, lag int64) {
 	m.TotalConsumed.Add(0)
 }
+
+func (m *MetricsCollector) RecordCompressionSavings(savedBytes uint64) {
+	m.TotalBytesOut.Add(savedBytes)
+}
