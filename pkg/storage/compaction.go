@@ -36,3 +36,36 @@ func (c *Compactor) ScanLatestOffsets() (map[string]uint64, error) {
 	}
 	return latestMap, nil
 }
+
+func (c *Compactor) CompactSegment(seg *Segment, latestMap map[string]uint64) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	tempPath := filepath.Join(seg.dir, fmt.Sprintf("compact_%d.tmp", seg.baseOffset))
+	f, err := os.OpenFile(tempPath, os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0644)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+
+	retained := 0
+	for off := seg.baseOffset; off < seg.nextOffset; off++ {
+		rec, err := seg.ReadAt(off)
+		if err != nil {
+			continue
+		}
+
+		if len(rec.Key) > 0 {
+			if latestOff, ok := latestMap[string(rec.Key)]; ok && latestOff > rec.Offset {
+				continue // Superseded by newer record, skip
+			}
+		}
+
+		encoded := rec.Encode()
+		_, _ = f.Write(encoded)
+		retained++
+	}
+
+	_ = os.Remove(tempPath)
+	return retained, nil
+}
