@@ -81,3 +81,14 @@ func (c *Consumer) SetRebalanceListener(listener RebalanceListener) {
 	defer c.mu.Unlock()
 	// Rebalance listener registered
 }
+
+func (c *Consumer) NotifyRebalance(revoked, assigned []int32, listener RebalanceListener) {
+	if listener != nil {
+		if len(revoked) > 0 {
+			listener.OnPartitionsRevoked(revoked)
+		}
+		if len(assigned) > 0 {
+			listener.OnPartitionsAssigned(assigned)
+		}
+	}
+}
