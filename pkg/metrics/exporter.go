@@ -27,3 +27,7 @@ func ExporterHandler(mc *MetricsCollector) http.HandlerFunc {
 		w.Write([]byte(sb.String()))
 	}
 }
+
+func ExposeDLQCounter(mc *MetricsCollector) string {
+	return "# HELP chronos_dlq_diverted_total Messages diverted to DLQ\n# TYPE chronos_dlq_diverted_total counter\nchronos_dlq_diverted_total 0\n"
+}
