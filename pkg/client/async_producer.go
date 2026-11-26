@@ -29,3 +29,50 @@ func NewAsyncProducer(cfg ProducerConfig) *AsyncProducer {
 	go p.lingerLoop()
 	return p
 }
+
+func (p *AsyncProducer) lingerLoop() {
+	ticker := time.NewTicker(p.cfg.LingerMs)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			p.Flush()
+		case <-p.flushCh:
+			p.Flush()
+		case <-p.stopCh:
+			return
+		}
+	}
+}
+
+func (p *AsyncProducer) Send(data []byte) {
+	p.mu.Lock()
+	p.buffer = append(p.buffer, data)
+	shouldFlush := len(p.buffer) >= p.cfg.BatchSize
+	p.mu.Unlock()
+
+	if shouldFlush {
+		select {
+		case p.flushCh <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (p *AsyncProducer) Flush() [][]byte {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if len(p.buffer) == 0 {
+		return nil
+	}
+	out := p.buffer
+	p.buffer = make([][]byte, 0, p.cfg.BatchSize)
+	return out
+}
+
+func (p *AsyncProducer) Close() {
+	close(p.stopCh)
+	p.Flush()
+}
