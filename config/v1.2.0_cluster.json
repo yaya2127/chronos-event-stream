@@ -1,0 +1,19 @@
+{
+  "broker": {
+    "id": "chronos-node-01",
+    "port": 9092,
+    "wal": {
+      "durability": "batch_fsync",
+      "fsync_interval_ms": 10
+    },
+    "security": {
+      "encryption_enabled": true,
+      "cipher": "chacha20"
+    },
+    "tiered_storage": {
+      "enabled": true,
+      "backend": "local",
+      "path": "/data/cold_segments"
+    }
+  }
+}
