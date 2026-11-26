@@ -64,3 +64,9 @@ docker-compose up -d --build
 
 ## 🏷️ Release v1.1.0
 - **v1.1.0**: Added batch Gzip payload compression, Dead-Letter Queue (DLQ) automated diversion, WebSocket event streaming, in-memory ring buffer log tailing, and chronos-cli utility.
+
+## v1.2.0 Release Highlights
+* **Cryptographic Security**: ChaCha20-Poly1305 payload encryption & tamper detection.
+* **Write-Ahead Log (WAL)**: Configurable durability with 10ms batch fsync flushes.
+* **In-Sync Replicas (ISR)**: Fault-tolerant multi-node partition replication.
+* **Tiered Cold Storage**: Transparent offloading of sealed log segments.
