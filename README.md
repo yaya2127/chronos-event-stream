@@ -70,3 +70,9 @@ docker-compose up -d --build
 * **Write-Ahead Log (WAL)**: Configurable durability with 10ms batch fsync flushes.
 * **In-Sync Replicas (ISR)**: Fault-tolerant multi-node partition replication.
 * **Tiered Cold Storage**: Transparent offloading of sealed log segments.
+
+## v1.3.0 Release Highlights
+* **Kafka Wire Compatibility**: Direct integration with standard Kafka client drivers.
+* **LSM-Tree KTable State Stores**: In-memory and SSTable materialized state aggregations.
+* **Consumer Lag Webhook Alerts**: Proactive SLA monitoring for downstream consumers.
+* **Full-Duplex WebSockets**: Bidirectional event streaming over a single TCP socket.
