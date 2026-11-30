@@ -1,0 +1,16 @@
+version: "1.4.0"
+cluster:
+  node_id: "node-1"
+  raft_election_timeout_ms: 150
+  raft_heartbeat_interval_ms: 50
+storage:
+  slab_pool_enabled: true
+  slab_size_kb: 64
+tiered:
+  enabled: true
+  backend: s3
+  bucket: "chronos-cold-tier"
+  offload_retention_hours: 72
+kafka_compat:
+  enabled: true
+  port: 9092
