@@ -1,45 +1,22 @@
 package protocol
 
-import (
-	"encoding/binary"
-	"io"
-)
+import "encoding/binary"
 
 type KafkaProduceRequest struct {
-	Topic       string
-	PartitionID int32
-	Records     []byte
+	TransactionalID *string
+	Acks            int16
+	TimeoutMs       int32
+	TopicCount      int32
 }
 
-func DecodeKafkaProduce(r io.Reader) (*KafkaProduceRequest, error) {
-	var topicLen int16
-	if err := binary.Read(r, binary.BigEndian, &topicLen); err != nil {
-		return nil, err
+func DecodeProduceHeader(data []byte) (*KafkaProduceRequest, error) {
+	if len(data) < 8 {
+		return nil, ErrInsufficientBytes
 	}
-
-	topicBytes := make([]byte, topicLen)
-	if _, err := io.ReadFull(r, topicBytes); err != nil {
-		return nil, err
-	}
-
-	var partitionID int32
-	if err := binary.Read(r, binary.BigEndian, &partitionID); err != nil {
-		return nil, err
-	}
-
-	var recordBytesLen int32
-	if err := binary.Read(r, binary.BigEndian, &recordBytesLen); err != nil {
-		return nil, err
-	}
-
-	recordBytes := make([]byte, recordBytesLen)
-	if _, err := io.ReadFull(r, recordBytes); err != nil {
-		return nil, err
-	}
-
+	acks := int16(binary.BigEndian.Uint16(data[0:2]))
+	timeout := int32(binary.BigEndian.Uint32(data[2:6]))
 	return &KafkaProduceRequest{
-		Topic:       string(topicBytes),
-		PartitionID: partitionID,
-		Records:     recordBytes,
+		Acks:      acks,
+		TimeoutMs: timeout,
 	}, nil
 }
